@@ -32,12 +32,12 @@ it('scrapes once and serves the second identical search from the cache', functio
     $second = $service->search($criteria);
 
     // Then both responses are identical and upstream was called only once.
-    expect($first->toArray())->toBe($second->toArray());
+    expect($first)->toBe($second);
     Http::assertSentCount(1);
 
-    // And the search result and last successful scrape are cached.
+    // And the normalized response and last successful scrape are cached.
     expect(Cache::has($criteria->cacheKey()))->toBeTrue()
-        ->and(Cache::get($criteria->cacheKey()))->toBeArray()->toHaveCount(8)
+        ->and(Cache::get($criteria->cacheKey())['flights'])->toBeArray()->toHaveCount(8)
         ->and(Cache::get(FlightsService::LAST_SCRAPE_KEY))->toBeInt();
 });
 

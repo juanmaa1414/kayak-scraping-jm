@@ -33,38 +33,6 @@ final readonly class Flight
     }
 
     /**
-     * @param array{
-     *     price: int|float,
-     *     currency: string,
-     *     origin: array{code: string, city: string},
-     *     destination: array{code: string, city: string},
-     *     departure: string,
-     *     arrival: string,
-     *     durationInMinutes: int,
-     *     stopCount: int,
-     *     flightNumber: string|null,
-     *     marketingCarrier: array{code: string, name: string},
-     *     operatingCarrier: array{code: string, name: string}
-     * } $data
-     */
-    public static function fromArray(array $data): self
-    {
-        return new self(
-            price: $data['price'],
-            currency: $data['currency'],
-            origin: Airport::fromArray($data['origin']),
-            destination: Airport::fromArray($data['destination']),
-            departure: CarbonImmutable::parse($data['departure'], 'UTC'),
-            arrival: CarbonImmutable::parse($data['arrival'], 'UTC'),
-            durationInMinutes: $data['durationInMinutes'],
-            stopCount: $data['stopCount'],
-            flightNumber: $data['flightNumber'],
-            marketingCarrier: Carrier::fromArray($data['marketingCarrier']),
-            operatingCarrier: Carrier::fromArray($data['operatingCarrier']),
-        );
-    }
-
-    /**
      * @return array{
      *     price: int|float,
      *     currency: string,

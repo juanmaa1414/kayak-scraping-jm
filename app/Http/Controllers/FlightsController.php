@@ -29,8 +29,8 @@ final class FlightsController extends Controller
             returnDate: (string) $validated['return_date'],
         );
 
-        $result = $service->search($criteria);
+        $payload = $service->search($criteria);
 
-        return response()->json($result->toArray());
+        return response()->json($payload);
     }
 }

@@ -19,31 +19,6 @@ final readonly class FlightsResult
     }
 
     /**
-     * @param list<array{
-     *     price: int|float,
-     *     currency: string,
-     *     origin: array{code: string, city: string},
-     *     destination: array{code: string, city: string},
-     *     departure: string,
-     *     arrival: string,
-     *     durationInMinutes: int,
-     *     stopCount: int,
-     *     flightNumber: string|null,
-     *     marketingCarrier: array{code: string, name: string},
-     *     operatingCarrier: array{code: string, name: string}
-     * }> $flights
-     */
-    public static function fromArray(array $flights): self
-    {
-        $flightObjects = array_map(
-            static fn (array $flight): Flight => Flight::fromArray($flight),
-            $flights,
-        );
-
-        return new self($flightObjects);
-    }
-
-    /**
      * @return array{flights: list<array{
      *     price: int|float,
      *     currency: string,

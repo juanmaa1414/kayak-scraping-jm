@@ -30,22 +30,37 @@ final class FlightsService
     ) {
     }
 
-    public function search(FlightSearchCriteria $criteria): FlightsResult
+    /**
+     * @return array{flights: list<array{
+     *     price: int|float,
+     *     currency: string,
+     *     origin: array{code: string, city: string},
+     *     destination: array{code: string, city: string},
+     *     departure: string,
+     *     arrival: string,
+     *     durationInMinutes: int,
+     *     stopCount: int,
+     *     flightNumber: string|null,
+     *     marketingCarrier: array{code: string, name: string},
+     *     operatingCarrier: array{code: string, name: string}
+     * }>}
+     */
+    public function search(FlightSearchCriteria $criteria): array
     {
         $cacheKey = $criteria->cacheKey();
-        $cachedFlights = Cache::get($cacheKey);
+        $cachedPayload = Cache::get($cacheKey);
 
-        if (is_array($cachedFlights)) {
-            return FlightsResult::fromArray($cachedFlights);
+        if (is_array($cachedPayload)) {
+            return $cachedPayload;
         }
 
-        $result = $this->scrape($criteria);
+        $payload = $this->scrape($criteria)->toArray();
 
         $cacheTtlSeconds = (int) config('flights.cache_ttl_seconds');
-        Cache::put($cacheKey, $result->toArray()['flights'], $cacheTtlSeconds);
+        Cache::put($cacheKey, $payload, $cacheTtlSeconds);
         Cache::forever(self::LAST_SCRAPE_KEY, CarbonImmutable::now()->getTimestamp());
 
-        return $result;
+        return $payload;
     }
 
     private function scrape(FlightSearchCriteria $criteria): FlightsResult
