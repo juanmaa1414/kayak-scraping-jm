@@ -76,6 +76,7 @@ de la app:
 ```bash
 docker compose restart app
 ```
+---
 
 Correr los tests:
 
@@ -84,6 +85,15 @@ docker compose exec app ./vendor/bin/pest
 # o:
 docker compose exec app php artisan test
 ```
+---
+
+Ingresar a Telescope o a Swagger:
+```
+http://localhost:8000/telescope/logs
+
+http://localhost:8000/api/documentation
+```
+---
 
 Correr el benchmark (intenta medir si llega a <80ms para 100 VUs concurrentes). En mi laptop no llega a rendir así, pero queda muy cerca y seguramente en un server sí lo haga.
 
