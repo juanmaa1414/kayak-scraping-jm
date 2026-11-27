@@ -97,6 +97,7 @@ http://localhost:8000/api/documentation
 ---
 
 Correr el benchmark (intenta medir si llega a <80ms para 100 VUs concurrentes). En mi laptop no llega a rendir así, pero queda muy cerca y seguramente en un server sí lo haga.
+Si bien no se realizó una prueba de stress, esto sí muestra que puede soportar una gran cantidad de consultas sin bloqueos y sin afectar de manera importante al rendimiento.
 
 ```bash
 # Arranca primero el stack y después:
