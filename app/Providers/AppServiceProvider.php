@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\Contracts\ScrapingProvider;
+use App\Services\Parsing\KayakHtmlParser;
 use App\Services\Scraping\FlightsScrapingBeeAdapter;
 use Illuminate\Support\ServiceProvider;
 
@@ -22,6 +23,13 @@ class AppServiceProvider extends ServiceProvider
                 timeoutSeconds: (int) config('services.scrapingbee.timeout'),
                 renderJs: (bool) config('services.scrapingbee.render_js'),
                 countryCode: (string) config('services.scrapingbee.country_code'),
+                waitMilliseconds: (int) config('services.scrapingbee.wait_ms'),
+                providerName: (string) config('flights.provider'),
+            );
+        });
+
+        $this->app->singleton(KayakHtmlParser::class, function (): KayakHtmlParser {
+            return new KayakHtmlParser(
                 providerName: (string) config('flights.provider'),
             );
         });

@@ -31,6 +31,7 @@ final class FlightsScrapingBeeAdapter implements ScrapingProvider
         private readonly int $timeoutSeconds,
         private readonly bool $renderJs,
         private readonly string $countryCode,
+        private readonly int $waitMilliseconds = 0,
         private readonly string $providerName = 'scrapingbee',
         private readonly int $retryBackoffMilliseconds = 250,
     ) {
@@ -108,6 +109,10 @@ final class FlightsScrapingBeeAdapter implements ScrapingProvider
 
         if ($this->countryCode !== '') {
             $parameters['country_code'] = $this->countryCode;
+        }
+
+        if ($this->waitMilliseconds > 0) {
+            $parameters['wait'] = (string) $this->waitMilliseconds;
         }
 
         return $parameters;

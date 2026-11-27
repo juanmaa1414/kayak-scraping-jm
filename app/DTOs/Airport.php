@@ -16,6 +16,17 @@ final readonly class Airport
     }
 
     /**
+     * @param array{code: string, city: string} $data
+     */
+    public static function fromArray(array $data): self
+    {
+        return new self(
+            code: $data['code'],
+            city: $data['city'],
+        );
+    }
+
+    /**
      * @return array{code: string, city: string}
      */
     public function toArray(): array

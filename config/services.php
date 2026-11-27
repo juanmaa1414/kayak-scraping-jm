@@ -41,6 +41,7 @@ return [
         'timeout' => (int) env('SCRAPER_TIMEOUT', 30),
         'render_js' => (bool) env('SCRAPINGBEE_RENDER_JS', true),
         'country_code' => env('SCRAPINGBEE_COUNTRY_CODE', 'es'),
+        'wait_ms' => (int) env('SCRAPINGBEE_WAIT_MS', 0),
     ],
 
 ];
