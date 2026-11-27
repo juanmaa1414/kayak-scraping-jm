@@ -6,6 +6,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 
+
 beforeEach(function (): void {
     Cache::flush();
 
@@ -13,24 +14,6 @@ beforeEach(function (): void {
         '*' => Http::response(kayakFixtureHtml('results-valid.html'), 200),
     ]);
 });
-
-function flightSearchQuery(array $overrides = []): array
-{
-    $departure = CarbonImmutable::today()->addDays(30);
-    $return = $departure->addDays(3);
-
-    return array_merge([
-        'origin' => 'AGP',
-        'destination' => 'MAD',
-        'departure_date' => $departure->toDateString(),
-        'return_date' => $return->toDateString(),
-    ], $overrides);
-}
-
-function flightSearchUrl(array $overrides = []): string
-{
-    return '/api/flights?'.http_build_query(flightSearchQuery($overrides));
-}
 
 it('returns the normalized flights array for a valid search', function (): void {
     // Having a valid search on the query string.

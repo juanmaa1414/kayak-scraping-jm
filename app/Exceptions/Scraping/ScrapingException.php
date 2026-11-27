@@ -28,25 +28,20 @@ abstract class ScrapingException extends RuntimeException
     }
 
     /**
-     * Structured context attached to the WARN log entry.
+     * Structured facts attached to the WARN log entry. Nullable fields stay
+     * present so every failure entry has the same shape.
      *
-     * @return array<string, int|float|string>
+     * @return array<string, int|float|string|null>
      */
     public function context(): array
     {
         $context = [
             'provider' => $this->provider,
             'reason' => $this->reason,
+            'http_status' => $this->httpStatus,
             'attempts' => $this->attempts,
+            'latency_ms' => $this->latencyMs,
         ];
-
-        if ($this->httpStatus !== null) {
-            $context['http_status'] = $this->httpStatus;
-        }
-
-        if ($this->latencyMs !== null) {
-            $context['latency_ms'] = $this->latencyMs;
-        }
 
         return $context;
     }
