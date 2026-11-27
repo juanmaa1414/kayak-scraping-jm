@@ -22,6 +22,9 @@ composer.phar
 .env.*
 !.env.example
 !.env.testing
+.env.backup
+.env.production
+/auth.json
 
 # ---------------------------------------------------------------------------
 # Runtime storage (framework scratch space)
@@ -61,6 +64,15 @@ composer.phar
 *.swo
 .DS_Store
 Thumbs.db
+.phpactor.json
+.codex
+.cursor/
+.nova
+.zed
+_ide_helper.php
+Homestead.json
+Homestead.yaml
+/public/fonts-manifest.dev.json
 
 # ---------------------------------------------------------------------------
 # Logs
