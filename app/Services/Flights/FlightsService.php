@@ -11,6 +11,7 @@ use App\Services\Parsing\KayakHtmlParser;
 use App\Support\Kayak\KayakResultsUrlBuilder;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Log;
 
 /**
  * Coordinates one flight search: cache lookup, upstream scrape, parse, cache
@@ -23,12 +24,17 @@ final class FlightsService
 {
     public const LAST_SCRAPE_KEY = 'flights:last_scrape_at';
 
+    public const CACHE_HIT_EVENT = 'flights.cache_hit';
+
+    public const CACHE_MISS_EVENT = 'flights.cache_miss';
+
+    public const SCRAPE_SUCCEEDED_EVENT = 'flights.scrape_succeeded';
+
     public function __construct(
         private readonly ScrapingProvider $provider,
         private readonly KayakHtmlParser $parser,
         private readonly KayakResultsUrlBuilder $urlBuilder,
-    ) {
-    }
+    ) {}
 
     /**
      * @return array{flights: list<array{
@@ -51,10 +57,21 @@ final class FlightsService
         $cachedPayload = Cache::get($cacheKey);
 
         if (is_array($cachedPayload)) {
+            Log::info(self::CACHE_HIT_EVENT, ['cache_key' => $cacheKey]);
+
             return $cachedPayload;
         }
 
+        Log::info(self::CACHE_MISS_EVENT, ['cache_key' => $cacheKey]);
+
+        $startedAt = hrtime(true);
         $payload = $this->scrape($criteria)->toArray();
+
+        Log::info(self::SCRAPE_SUCCEEDED_EVENT, [
+            'cache_key' => $cacheKey,
+            'flight_count' => count($payload['flights']),
+            'duration_ms' => $this->elapsedMilliseconds($startedAt),
+        ]);
 
         $cacheTtlSeconds = (int) config('flights.cache_ttl_seconds');
         Cache::put($cacheKey, $payload, $cacheTtlSeconds);
@@ -75,5 +92,10 @@ final class FlightsService
         $html = $this->provider->fetchHtml($url);
 
         return $this->parser->parse($html);
+    }
+
+    private function elapsedMilliseconds(int $startedAt): float
+    {
+        return (hrtime(true) - $startedAt) / 1_000_000;
     }
 }

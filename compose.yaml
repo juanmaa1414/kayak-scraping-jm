@@ -36,6 +36,9 @@ services:
 
       OCTANE_WORKERS: "${OCTANE_WORKERS:-8}"
       TELESCOPE_ENABLED: "${TELESCOPE_ENABLED:-true}"
+
+      # Regenerate the OpenAPI document on demand in this local stack.
+      L5_SWAGGER_GENERATE_ALWAYS: "${L5_SWAGGER_GENERATE_ALWAYS:-true}"
     command:
       - php
       - artisan

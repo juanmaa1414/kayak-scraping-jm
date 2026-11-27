@@ -14,12 +14,13 @@ This repo currently holds only the technical-test brief ("Test técnico – API 
 - **Stored provider probes**: every exploratory call to the proxy during construction (PoC script/CLI, parser calibration) stores the returned HTML as a timestamped artifact — re-examining the page never re-hits the provider's free tier, and parser fixtures come from those stored outputs.
 - **Future-dated searches**: Kayak errors on past-date searches (and the brief's canonical dates are past at build time), so searches, probes and documented examples use future dates, and the endpoint rejects past dates with `422`.
 - **Redis-backed response cache** keyed by the four search params with a **1-hour TTL**; cache access through Laravel's `Cache` facade. Redis configured with `maxmemory 512mb`, `maxmemory-policy allkeys-lru`, `timeout 300`, default RDB persistence, and its data directory on a named volume so RDB copies survive container recreation.
-- **Verifiable performance baseline**: a committed script warms the cache with one request (the miss), then drives 100 concurrent cache-hit clients — target **p95 < 80 ms** on a multi-core host; a miss triggers investigation (Telescope overhead first, worker count second), never a silent lowering of the bar.
+- **Measurable performance baseline**: a committed script warms the cache with one request (the miss), then drives 100 concurrent cache-hit clients, reporting p50/p95/p99 and RPS. The baseline must be run and its findings documented; **p95 < 80 ms** is the reference target for a dedicated multi-core host — a host that cannot reach it records that outcome (investigating Telescope overhead first, worker count second), never silently.
 - **Uniform failure policy with retries**: on cache miss (or expired cache) where the provider fails with a provider-attributable error (HTTP 5xx, rate limiting, transport/timeout), the request is retried twice — three attempts in total; once attempts are exhausted, or immediately for non-retryable failures (unparseable HTML, missing provider configuration), the API responds with a `502` error JSON and emits a **structured WARN log entry** (fixed event code + structured context on the application log) suitable for building provider-outage alerts later.
 - **`GET /health`** endpoint: `status`, current `timestamp`, and age in seconds of the last successful scrape (when a cache entry exists).
+- **OpenAPI/Swagger documentation** via `darkaonline/l5-swagger`: annotations on both HTTP controllers, an interactive Swagger UI and a raw OpenAPI JSON document.
 - **Laravel Telescope** enabled and functional (request, exception, and log observation).
 - **Broader Pest test suite**: response schema, cache behavior (two calls → one scrape), parser unit tests, provider-failure handling, and parameter validation.
-- **README.md** (English) covering install, env configuration, how to run, curl examples, decisions (provider choice, cache design, stale-on-failure policy) and known limitations.
+- **README.md** (Spanish, per user decision: the deliverable answers the original Spanish brief) covering install, env configuration, how to run, curl examples, decisions (provider choice, cache design, stale-on-failure policy) and known limitations.
 - **Git repository initialization** (the directory is not a git repo yet).
 
 ## Capabilities
@@ -28,6 +29,7 @@ This repo currently holds only the technical-test brief ("Test técnico – API 
 
 - `flights-search`: Searching flights — the `GET /api/flights` contract, scraping-proxy integration, HTML→JSON normalization, Redis cache semantics, and provider-failure handling.
 - `health`: Service health — `GET /health` returns service status, current timestamp, and the age of the last successful scrape.
+- `api-docs`: API documentation — interactive Swagger UI and the raw OpenAPI document generated from controller annotations.
 
 ### Modified Capabilities
 

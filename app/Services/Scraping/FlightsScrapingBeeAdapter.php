@@ -10,19 +10,26 @@ use App\Exceptions\Scraping\ProviderNotConfiguredException;
 use App\Exceptions\Scraping\ProviderTimeoutException;
 use App\Exceptions\Scraping\ProviderTransportException;
 use Illuminate\Http\Client\ConnectionException;
-use Illuminate\Http\Client\Response;
+use Illuminate\Http\Client\Request;
+use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
+use Throwable;
 
 /**
  * Fetches rendered HTML through ScrapingBee's HTTP API.
  *
  * Provider-attributable failures (HTTP 5xx, HTTP 429, transport errors and
- * timeouts) are retried twice, for three attempts in total. Configuration
- * problems and other 4xx responses fail immediately because retrying cannot
- * fix them.
+ * timeouts) are retried twice, for three attempts in total, using Laravel's
+ * HTTP client retry policy. Configuration problems and other 4xx responses
+ * fail immediately because retrying cannot fix them.
  */
 final class FlightsScrapingBeeAdapter implements ScrapingProvider
 {
+    public const REQUEST_STARTED_EVENT = 'flights.provider_request_started';
+
+    public const REQUEST_RETRY_EVENT = 'flights.provider_request_retry';
+
     private const MAX_ATTEMPTS = 3;
 
     public function __construct(
@@ -34,43 +41,49 @@ final class FlightsScrapingBeeAdapter implements ScrapingProvider
         private readonly int $waitMilliseconds = 0,
         private readonly string $providerName = 'scrapingbee',
         private readonly int $retryBackoffMilliseconds = 250,
-    ) {
-    }
+    ) {}
 
     public function fetchHtml(string $url): string
     {
         $this->ensureConfigured();
 
         $startedAt = hrtime(true);
-        $attempt = 1;
+        $attempts = 0;
+        $lastFailure = null;
 
-        while (true) {
-            try {
-                $response = $this->sendRequest($url);
-            } catch (ConnectionException $exception) {
-                if ($this->hasAttemptsLeft($attempt)) {
-                    $this->waitBeforeRetry();
-                    $attempt++;
+        try {
+            $response = Http::timeout($this->timeoutSeconds)
+                ->accept('text/html')
+                ->retry(
+                    times: self::MAX_ATTEMPTS,
+                    sleepMilliseconds: $this->retryBackoffMilliseconds,
+                    when: function (?Throwable $exception) use (&$lastFailure): bool {
+                        $lastFailure = $exception;
 
-                    continue;
-                }
+                        return $this->isRetryableFailure($exception);
+                    },
+                )
+                ->beforeSending(function (Request $request) use (&$attempts, &$lastFailure, $url): void {
+                    $attempts++;
 
-                throw $this->exceptionForConnectionFailure($exception, $attempt, $startedAt);
-            }
-
-            if ($response->successful()) {
-                return $response->body();
-            }
-
-            if ($this->isProviderAttributableStatus($response->status()) && $this->hasAttemptsLeft($attempt)) {
-                $this->waitBeforeRetry();
-                $attempt++;
-
-                continue;
-            }
-
-            throw $this->exceptionForHttpFailure($response->status(), $attempt, $startedAt);
+                    $this->logRequestAttempt($attempts, $url, $lastFailure);
+                })
+                ->get($this->endpoint(), $this->queryParameters($url));
+        } catch (ConnectionException $exception) {
+            throw $this->exceptionForConnectionFailure($exception, max(1, $attempts), $startedAt);
+        } catch (RequestException $exception) {
+            throw $this->exceptionForHttpFailure(
+                $exception->response->status(),
+                max(1, $attempts),
+                $startedAt,
+            );
         }
+
+        if (! $response->successful()) {
+            throw $this->exceptionForHttpFailure($response->status(), max(1, $attempts), $startedAt);
+        }
+
+        return $response->body();
     }
 
     private function ensureConfigured(): void
@@ -86,13 +99,9 @@ final class FlightsScrapingBeeAdapter implements ScrapingProvider
         );
     }
 
-    private function sendRequest(string $url): Response
+    private function endpoint(): string
     {
-        $endpoint = rtrim($this->baseUrl, '/');
-
-        return Http::timeout($this->timeoutSeconds)
-            ->accept('text/html')
-            ->get($endpoint, $this->queryParameters($url));
+        return rtrim($this->baseUrl, '/');
     }
 
     /**
@@ -118,9 +127,17 @@ final class FlightsScrapingBeeAdapter implements ScrapingProvider
         return $parameters;
     }
 
-    private function hasAttemptsLeft(int $attempt): bool
+    private function isRetryableFailure(?Throwable $exception): bool
     {
-        return $attempt < self::MAX_ATTEMPTS;
+        if ($exception instanceof ConnectionException) {
+            return true;
+        }
+
+        if (! $exception instanceof RequestException) {
+            return false;
+        }
+
+        return $this->isProviderAttributableStatus($exception->response->status());
     }
 
     private function isProviderAttributableStatus(int $status): bool
@@ -128,13 +145,34 @@ final class FlightsScrapingBeeAdapter implements ScrapingProvider
         return $status === 429 || $status >= 500;
     }
 
-    private function waitBeforeRetry(): void
+    private function logRequestAttempt(int $attempt, string $url, ?Throwable $lastFailure): void
     {
-        if ($this->retryBackoffMilliseconds <= 0) {
+        $context = [
+            'attempt' => $attempt,
+            'max_attempts' => self::MAX_ATTEMPTS,
+            'url' => $url,
+        ];
+
+        if ($attempt === 1) {
+            Log::info(self::REQUEST_STARTED_EVENT, $context);
+
             return;
         }
 
-        usleep($this->retryBackoffMilliseconds * 1000);
+        Log::warning(self::REQUEST_RETRY_EVENT, [
+            ...$context,
+            'previous_error' => $lastFailure?->getMessage(),
+            'previous_http_status' => $this->httpStatusOf($lastFailure),
+        ]);
+    }
+
+    private function httpStatusOf(?Throwable $exception): ?int
+    {
+        if (! $exception instanceof RequestException) {
+            return null;
+        }
+
+        return $exception->response->status();
     }
 
     private function exceptionForConnectionFailure(

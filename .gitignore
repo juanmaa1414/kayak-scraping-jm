@@ -49,6 +49,11 @@ composer.phar
 /database/*.sqlite-wal
 
 # ---------------------------------------------------------------------------
+# Generated OpenAPI document (regenerated on demand by l5-swagger)
+# ---------------------------------------------------------------------------
+/storage/api-docs/*
+
+# ---------------------------------------------------------------------------
 # Dev-only scraping probe artifacts (see design D10)
 # Each probe is stored locally; only curated fixtures are committed.
 # ---------------------------------------------------------------------------

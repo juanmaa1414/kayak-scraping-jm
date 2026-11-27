@@ -22,9 +22,13 @@ final class ScrapingFailureRenderer
 
     public const CONFIGURATION_CODE = 'scraping_provider_configuration';
 
+    public const CONFIGURATION_EVENT = 'SCRAPING_PROVIDER_CONFIGURATION';
+
     public function render(ScrapingException $exception, Request $request): JsonResponse
     {
         if ($exception instanceof ProviderNotConfiguredException) {
+            $this->logConfigurationFailure($exception, $request);
+
             return $this->configurationErrorResponse();
         }
 
@@ -59,8 +63,30 @@ final class ScrapingFailureRenderer
 
     private function logFailure(ScrapingException $exception, Request $request): void
     {
+        $context = $this->failureContext(self::FAILURE_EVENT, $exception, $request);
+
+        Log::warning($this->logMessage(self::FAILURE_EVENT, $exception), $context);
+    }
+
+    private function logConfigurationFailure(ScrapingException $exception, Request $request): void
+    {
+        $context = $this->failureContext(self::CONFIGURATION_EVENT, $exception, $request);
+
+        Log::warning($this->logMessage(self::CONFIGURATION_EVENT, $exception), $context);
+    }
+
+    private function logMessage(string $event, ScrapingException $exception): string
+    {
+        return sprintf('%s: %s', $event, $exception->getMessage());
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function failureContext(string $event, ScrapingException $exception, Request $request): array
+    {
         $context = [
-            'event' => self::FAILURE_EVENT,
+            'event' => $event,
             'params' => $request->only([
                 'origin',
                 'destination',
@@ -70,6 +96,6 @@ final class ScrapingFailureRenderer
             ...$exception->context(),
         ];
 
-        Log::warning(self::FAILURE_EVENT, $context);
+        return $context;
     }
 }

@@ -38,6 +38,8 @@ abstract class ScrapingException extends RuntimeException
         $context = [
             'provider' => $this->provider,
             'reason' => $this->reason,
+            'exception' => static::class,
+            'message' => $this->getMessage(),
             'http_status' => $this->httpStatus,
             'attempts' => $this->attempts,
             'latency_ms' => $this->latencyMs,
