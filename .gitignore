@@ -1,0 +1,74 @@
+# ---------------------------------------------------------------------------
+# PHP / Laravel
+# ---------------------------------------------------------------------------
+/vendor
+/node_modules
+/public/build
+/public/hot
+/public/storage
+/storage/*.key
+/storage/pail
+/bootstrap/cache/*
+!/bootstrap/cache/.gitignore
+composer.phar
+.phpunit.result.cache
+/.phpunit.cache
+/.phpunit.cache/
+
+# ---------------------------------------------------------------------------
+# Environment & secrets
+# ---------------------------------------------------------------------------
+.env
+.env.*
+!.env.example
+!.env.testing
+
+# ---------------------------------------------------------------------------
+# Runtime storage (framework scratch space)
+# ---------------------------------------------------------------------------
+/storage/framework/cache/*
+!/storage/framework/cache/.gitignore
+/storage/framework/sessions/*
+!/storage/framework/sessions/.gitignore
+/storage/framework/testing/*
+!/storage/framework/testing/.gitignore
+/storage/framework/views/*
+!/storage/framework/views/.gitignore
+/storage/logs/*
+!/storage/logs/.gitignore
+
+# ---------------------------------------------------------------------------
+# SQLite databases (Telescope storage)
+# ---------------------------------------------------------------------------
+/database/*.sqlite
+/database/*.sqlite-journal
+/database/*.sqlite-shm
+/database/*.sqlite-wal
+
+# ---------------------------------------------------------------------------
+# Dev-only scraping probe artifacts (see design D10)
+# Each probe is stored locally; only curated fixtures are committed.
+# ---------------------------------------------------------------------------
+/storage/app/scraping-probes/*
+!/storage/app/scraping-probes/.gitignore
+
+# ---------------------------------------------------------------------------
+# Editors & operating system
+# ---------------------------------------------------------------------------
+.idea
+.vscode
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+
+# ---------------------------------------------------------------------------
+# Logs
+# ---------------------------------------------------------------------------
+*.log
+
+# ---------------------------------------------------------------------------
+# Local tooling
+# ---------------------------------------------------------------------------
+/tmp
+/scratch
