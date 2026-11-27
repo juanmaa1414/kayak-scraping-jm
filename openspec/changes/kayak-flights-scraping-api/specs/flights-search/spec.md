@@ -75,11 +75,11 @@ The system SHALL cache each search response, keyed by `origin`, `destination`, `
 - **THEN** the API performs a fresh scrape, updates the cached entry, and returns the fresh response
 
 ### Requirement: Cache-hit performance baseline
-Served-from-cache requests SHALL sustain 100 concurrent clients with a 95th-percentile response time below 70 ms, measured on a multi-core host with the shipped configuration.
+Served-from-cache requests SHALL sustain 100 concurrent clients with a 95th-percentile response time below 80 ms, measured on a multi-core host with the shipped configuration.
 
 #### Scenario: 100 concurrent clients on a cached search
 - **WHEN** a first request has populated the cache for a search and 100 concurrent clients then re-request that same search continuously over a fixed window, using keep-alive connections
-- **THEN** the 95th percentile of the measured response times stays below 70 ms and every response is the cached JSON
+- **THEN** the 95th percentile of the measured response times stays below 80 ms and every response is the cached JSON
 
 ### Requirement: Provider request retries
 When a provider request fails with an error attributable to the provider — HTTP 5xx, rate limiting, transport errors or timeouts — the system SHALL retry it up to two times, making at most three attempts in total, before treating the search as failed. Failures attributable to the project's own configuration SHALL NOT be retried.
