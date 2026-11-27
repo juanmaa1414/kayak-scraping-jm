@@ -27,7 +27,7 @@
 
 ## 5. Telescope
 
-- [ ] 5.1 Install and enable Laravel Telescope storing into SQLite (file DB on a mounted volume, tables migrated by the entrypoint), gated by an env flag and enabled in this environment. Verify: `/telescope` responds in the running compose stack and records a sample request plus the WARN entry from a forced provider failure.
+- [x] 5.1 Install and enable Laravel Telescope storing into SQLite (file DB on a mounted volume, tables migrated by the entrypoint), gated by an env flag and enabled in this environment. Verify: `/telescope` responds in the running compose stack and records a sample request plus the WARN entry from a forced provider failure.
 
 ## 6. End-to-end verification & README
 
