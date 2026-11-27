@@ -90,34 +90,3 @@ Correr el benchmark (intenta medir si llega a <80ms para 100 VUs concurrentes). 
 # Arranca primero el stack y después:
 ./benchmarks/run-cache-baseline.sh
 ```
-
-### Resultados del benchmark (host compartido)
-
-El número de referencia es **p95 < 80 ms** para cache hits. En el host
-compartido donde desarrollé (8 cores compartidos con load 8–10) no se
-alcanza, y lo dejo documentado en vez de bajar la vara:
-
-| Escenario | p95 |
-|---|---|
-| Cache hits, Telescope off, 100 VUs | 116–159 ms (mejor corrida: 116,58 ms; final: 135,88 ms) |
-| `/health` al mismo tiempo (control) | 72–90 ms |
-| Cache hits, Telescope on (antes de WAL / menos watchers) | ~2,8 s |
-| Cache hits, Telescope on (después) | ~334 ms |
-
-Conclusión: en este host el techo lo pone la máquina (el control de
-`/health` sufre lo mismo, así que no es la lógica de caché de la API). El
-script deja Telescope off durante la medición y lo restaura solo. El
-objetivo sigue siendo 80 ms y se espera cumplirlo en un host multi-core
-dedicado e idle.
-
-## Limitaciones conocidas
-
-- **El markup de Kayak cambia sin aviso**: el parser está aislado detrás de
-  un seam propio y cubierto por fixtures, así que una degradación aparece
-  como un `502` limpio + WARN tipificado en vez de JSON corrupto.
-- **Free tier de ScrapingBee**: créditos y rate limit acotados; la caché de
-  1 hora y los probes almacenados (`php artisan scrape:probe`) mantienen el
-  consumo a raya durante el desarrollo.
-- **Latencia de render por request**: ScrapingBee renderiza JS en cada
-  scrape (espera configurada de ~8 s), así que una búsqueda fría tarda
-  varios segundos; el benchmark mide cache hits, no scrapes.
