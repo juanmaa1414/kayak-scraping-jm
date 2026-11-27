@@ -8,11 +8,6 @@ use App\Services\Flights\FlightsService;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 
-function validKayakResultsHtml(): string
-{
-    return (string) file_get_contents(base_path('tests/Fixtures/kayak/results-valid.html'));
-}
-
 beforeEach(function (): void {
     Cache::flush();
 });
@@ -20,7 +15,7 @@ beforeEach(function (): void {
 it('scrapes once and serves the second identical search from the cache', function (): void {
     // Having a provider that answers with a valid results page.
     Http::fake([
-        '*' => Http::response(validKayakResultsHtml(), 200),
+        '*' => Http::response(kayakFixtureHtml('results-valid.html'), 200),
     ]);
 
     $criteria = new FlightSearchCriteria(
@@ -49,7 +44,7 @@ it('scrapes once and serves the second identical search from the cache', functio
 it('caches different parameter sets separately', function (): void {
     // Having a provider that always returns a valid page.
     Http::fake([
-        '*' => Http::response(validKayakResultsHtml(), 200),
+        '*' => Http::response(kayakFixtureHtml('results-valid.html'), 200),
     ]);
 
     $service = app(FlightsService::class);

@@ -5,11 +5,6 @@ declare(strict_types=1);
 use App\Exceptions\Scraping\UnparseableFlightContentException;
 use App\Services\Parsing\KayakHtmlParser;
 
-function kayakFixture(string $filename): string
-{
-    return (string) file_get_contents(__DIR__.'/../Fixtures/kayak/'.$filename);
-}
-
 function kayakParser(): KayakHtmlParser
 {
     return new KayakHtmlParser(providerName: 'scrapingbee');
@@ -17,7 +12,7 @@ function kayakParser(): KayakHtmlParser
 
 it('parses a valid results page into normalized flight legs', function (): void {
     // Having a results page captured from the provider (trimmed to its first cards).
-    $html = kayakFixture('results-valid.html');
+    $html = kayakFixtureHtml('results-valid.html');
 
     // When the parser normalizes it.
     $result = kayakParser()->parse($html);
@@ -50,7 +45,7 @@ it('parses a valid results page into normalized flight legs', function (): void 
 
 it('advances the arrival date for a red-eye leg marked with plus one', function (): void {
     // Having the same results page, which includes a leg landing after midnight.
-    $payload = kayakParser()->parse(kayakFixture('results-valid.html'))->toArray();
+    $payload = kayakParser()->parse(kayakFixtureHtml('results-valid.html'))->toArray();
 
     // When looking for the overnight leg.
     $overnight = collect($payload['flights'])->first(
@@ -65,7 +60,7 @@ it('advances the arrival date for a red-eye leg marked with plus one', function 
 
 it('keeps the schema types for every parsed flight', function (): void {
     // Having a parsed results page.
-    $payload = kayakParser()->parse(kayakFixture('results-valid.html'))->toArray();
+    $payload = kayakParser()->parse(kayakFixtureHtml('results-valid.html'))->toArray();
 
     // When inspecting every flight.
     // Then all required fields keep their declared types.
@@ -82,7 +77,7 @@ it('keeps the schema types for every parsed flight', function (): void {
 
 it('rejects a blocked or captcha page', function (): void {
     // Having a page that the provider returned blocked.
-    $html = kayakFixture('results-blocked.html');
+    $html = kayakFixtureHtml('results-blocked.html');
 
     // When the parser tries to normalize it.
     // Then it refuses to return any partial result.
@@ -92,7 +87,7 @@ it('rejects a blocked or captcha page', function (): void {
 
 it('rejects a result card missing a required field', function (): void {
     // Having a page where the first card lost its price.
-    $html = kayakFixture('results-incomplete.html');
+    $html = kayakFixtureHtml('results-incomplete.html');
 
     // When the parser tries to normalize it.
     // Then it fails instead of returning that card with a partial flight.
