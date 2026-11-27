@@ -35,4 +35,12 @@ return [
         ],
     ],
 
+    'scrapingbee' => [
+        'api_key' => env('SCRAPINGBEE_API_KEY'),
+        'base_url' => env('SCRAPINGBEE_BASE_URL', 'https://app.scrapingbee.com/api/v1'),
+        'timeout' => (int) env('SCRAPER_TIMEOUT', 30),
+        'render_js' => (bool) env('SCRAPINGBEE_RENDER_JS', true),
+        'country_code' => env('SCRAPINGBEE_COUNTRY_CODE', 'es'),
+    ],
+
 ];
