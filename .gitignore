@@ -84,3 +84,10 @@ Homestead.yaml
 # ---------------------------------------------------------------------------
 /tmp
 /scratch
+
+**/caddy
+frankenphp
+frankenphp-worker.php
+
+# Local Octane FrankenPHP binary downloaded by octane:install
+/frankenphp
