@@ -9,7 +9,7 @@
 
 ## 2. Scraping provider seam
 
-- [ ] 2.1 Define the `ScrapingProvider` contract, the Kayak results-URL builder (`/flights/{O}-{D}/{dep}/{ret}?ucs=n8pldp&sort=bestflight_a`) and the typed exception family (provider HTTP error, provider timeout, unconfigured provider). Verify: a unit test asserts the built URL from the four search params.
+- [x] 2.1 Define the `ScrapingProvider` contract, the Kayak results-URL builder (`/flights/{O}-{D}/{dep}/{ret}?ucs=n8pldp&sort=bestflight_a`) and the typed exception family (provider HTTP error, provider timeout, unconfigured provider). Verify: a unit test asserts the built URL from the four search params.
 - [ ] 2.2 Implement `FlightsScrapingBeeAdapter` against the contract: env-driven API key, base URL, render options and timeout; non-2xx responses, transport errors and a missing key translate into the typed exceptions; provider-attributable failures (5xx, 429, transport/timeout) are retried twice — three attempts in total, short backoff — while configuration errors and other 4xx fail fast without retry; no code path calls Kayak directly. Verify: Pest tests with `Http::fake` covering success (HTML returned), a transient 500 recovered on retry (exactly two upstream calls, HTML returned), 5xx on all three attempts (typed HTTP error), timeout (typed timeout error) and missing key (typed unconfigured error, single call).
 - [ ] 2.3 Add a dev-only artisan command that scrapes a route/date pair through the provider and stores the raw HTML response as a timestamped artifact — future dates by default — for later inspection and as the source of parser fixtures. Verify: running it once writes the stored file, and inspecting the HTML afterwards reads that file without any network call.
 
