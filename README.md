@@ -56,6 +56,7 @@ localhost:8000/api/flights?origin=AGP&destination=MAD&departure_date=2027-03-12&
 ```
 
 ## Algunas decisiones de diseño
+- Elegí ScrapingBee porque parece simple de usar y necesitaba eso para construir sin configurar muchas cosas.
 - **Por qué Redis**: Aunque involucre una pieza más, y exista un costo mínimo en latencia de red, me parece una opción más valiosa para cuando se desee escalar horizontalmente y al mismo tiempo mantener consistencia global entre instancias del servicio.
 Adicional a eso le configuré max memory, modo de almacenamiento RDB (in-memory pero con copia), y volume de Composer para que no pierda los datos ante un down / recreate.
 * **Por qué Octane**: Teniendo la opción de usarlo en un greenfield project, es algo interesante de valorar porque entrega mejoras en tiempo y throughput. Además se beneficia también de tener activo OPCache. Pasaría de un habitual ~200ms a unos conseguibles 15-70ms, y esto en una API que paga latencia por cold requests aporta mucho.
