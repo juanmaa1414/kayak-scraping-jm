@@ -7,7 +7,7 @@ Serves normalized Kayak flight results for a route and date pair through a scrap
 ## ADDED Requirements
 
 ### Requirement: Flight search endpoint
-The system SHALL expose `GET /api/flights` taking the required parameters `origin`, `destination`, `departure_date` and `return_date` exclusively via query string, and respond with the normalized flights JSON for that search. Both dates SHALL be today or in the future. No path-parameter form SHALL be offered.
+The system SHALL expose `GET /api/flights` taking the required parameters `origin`, `destination`, `departure_date` and `return_date` exclusively via query string, and respond with the normalized flights JSON for that search. Both dates SHALL be today or in the future, and `return_date` SHALL NOT be earlier than `departure_date`. No path-parameter form SHALL be offered.
 
 #### Scenario: Successful search
 - **WHEN** a client calls `GET /api/flights` with `origin=AGP`, `destination=MAD` and future dates for `departure_date` and `return_date`, and an upstream response is available
@@ -24,6 +24,10 @@ The system SHALL expose `GET /api/flights` taking the required parameters `origi
 #### Scenario: Past dates rejected
 - **WHEN** a client calls `GET /api/flights` with a `departure_date` in the past
 - **THEN** the API responds `422` with a JSON body identifying the invalid parameter, and no upstream scrape is attempted
+
+#### Scenario: Return date before departure date
+- **WHEN** a client calls `GET /api/flights` with a `return_date` earlier than `departure_date`
+- **THEN** the API responds `422` with a JSON body identifying `return_date` as invalid, and no upstream scrape is attempted
 
 #### Scenario: Invalid airport code
 - **WHEN** a client calls `GET /api/flights` with `origin=MALAGA`
@@ -105,7 +109,7 @@ When a provider request fails with an error attributable to the provider — HTT
 - **THEN** the request fails immediately after that single attempt
 
 ### Requirement: Upstream failure handling
-On a cache miss or expired entry, when the provider cannot yield a fully usable response after the retry attempts allowed for that failure — timeout, HTTP 4xx/5xx, network error, or HTML that cannot be parsed into complete flight records — the system SHALL respond `502` with a JSON error body and emit one typed final WARN log entry with structured context suitable for building provider-failure alerts. The system SHALL NOT serve an expired or partial response as an alternative.
+On a cache miss or expired entry, when the provider cannot yield any usable flight results after the retry attempts allowed for that failure — timeout, HTTP 4xx/5xx, network error, or HTML from which no complete flight card can be parsed — the system SHALL respond `502` with a JSON error body and emit one typed final WARN log entry with structured context suitable for building provider-failure alerts. The system SHALL NOT serve an expired or partial response as an alternative.
 
 #### Scenario: Provider timeout
 - **WHEN** a cache-miss request is made and the provider does not answer within the configured timeout on every attempt
@@ -116,12 +120,16 @@ On a cache miss or expired entry, when the provider cannot yield a fully usable 
 - **THEN** the API responds `502` with an error JSON and a final WARN log entry typed as a provider failure is emitted
 
 #### Scenario: Unparseable upstream HTML
-- **WHEN** the provider returns a page that is blocked, contains no flight results, or lacks the data needed to build complete flight records
+- **WHEN** the provider returns a page that is blocked, contains no flight results, or yields no usable flight card at all
 - **THEN** the API responds `502` with an error JSON and a final WARN log entry typed as a provider failure is emitted
 
-#### Scenario: Incomplete flight record
-- **WHEN** parsing yields a flight record missing any schema field other than `flightNumber`
-- **THEN** the request is treated as a provider failure: `502` error JSON plus a final WARN log entry, rather than returning a partial flight
+#### Scenario: Non-flight result card
+- **WHEN** the results page mixes valid flight cards with a non-flight result such as a train card
+- **THEN** the non-flight card is skipped and the API responds `200` with the flights parsed from the remaining valid cards
+
+#### Scenario: Incomplete flight card
+- **WHEN** some result cards lack a required field other than `flightNumber`
+- **THEN** those cards are skipped; if at least one complete flight card remains, the API responds `200` with those flights, and only a page with no usable flight cards is treated as a provider failure
 
 #### Scenario: Expired cache with failed re-scrape
 - **WHEN** a cache entry has expired and the fresh scrape fails on every attempt

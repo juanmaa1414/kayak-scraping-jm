@@ -6,7 +6,6 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 
-
 beforeEach(function (): void {
     Cache::flush();
 
@@ -86,6 +85,24 @@ it('rejects a past date', function (): void {
     // Then it answers 422 naming the departure date and never scrapes.
     $response->assertStatus(422)
         ->assertJsonValidationErrors('departure_date');
+
+    Http::assertNothingSent();
+});
+
+it('rejects a return date before the departure date', function (): void {
+    // Having a return date earlier than the departure date.
+    $departure = CarbonImmutable::today()->addDays(30);
+    $url = flightSearchUrl([
+        'departure_date' => $departure->toDateString(),
+        'return_date' => $departure->subDay()->toDateString(),
+    ]);
+
+    // When the endpoint is called.
+    $response = $this->getJson($url);
+
+    // Then it answers 422 naming the return date and never scrapes.
+    $response->assertStatus(422)
+        ->assertJsonValidationErrors('return_date');
 
     Http::assertNothingSent();
 });

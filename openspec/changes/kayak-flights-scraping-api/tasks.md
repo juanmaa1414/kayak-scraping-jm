@@ -43,6 +43,13 @@
 - [x] 7.3 Update the `flights-search` spec, design and README to document the framework-driven retry policy and the search-lifecycle logging contract. Verify: `openspec validate` passes and the README test counts/commands match the repo.
 - [x] 7.4 Add OpenAPI/Swagger documentation with `darkaonline/l5-swagger`: annotate `GET /api/flights` and `GET /health` using the canonical `OpenApi\Spec\*` attributes, expose Swagger UI and the raw OpenAPI JSON, and enable automatic regeneration in the local stack. Verify: the UI responds `200`, the generated document contains both paths with the four flight query parameters and the documented response codes, and `openspec validate` passes.
 
+## 8. Quality double-check
+
+- [x] 8.1 Make `KayakHtmlParser` skip non-flight result cards (for example train cards) and cards that cannot be fully parsed, while keeping the whole-response failure when no usable flight card remains. Verify: parser tests cover a page with valid plus train/malformed cards and an all-invalid page.
+- [x] 8.2 Load the provider HTML as UTF-8 in `KayakHtmlParser` so accented city names are not mangled. Verify: a parser test asserts `Málaga` survives normalization.
+- [x] 8.3 Reject a `return_date` earlier than `departure_date` with `422` before any scrape. Verify: endpoint test asserts the validation error and no upstream call.
+- [x] 8.4 Add the known-limitations section to the README without changing the other sections: provider blocks, free-tier limits, JS-render latency, `flightNumber` being `null` by design, `operatingCarrier` mirroring the marketing carrier, the round-trip price repeated on each leg, and non-flight/incomplete cards being skipped. Verify: the README renders the new section and no other section changes.
+
 ## Workflow follow-up
 
 - Commit work incrementally per task group (the brief requires a Git repository as part of the deliverable).

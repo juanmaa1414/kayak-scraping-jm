@@ -103,3 +103,12 @@ Si bien no se realizó una prueba de stress, esto sí muestra que puede soportar
 # Arranca primero el stack y después:
 ./benchmarks/run-cache-baseline.sh
 ```
+
+## Limitaciones conocidas
+
+- **Bloqueos y captcha de Kayak**: si el proveedor devuelve una página bloqueada o sin resultados utilizables, la API responde `502` y registra el WARN estructurado.
+- **`flightNumber` siempre `null`**: las tarjetas de resultados no exponen el número de vuelo de forma fiable. `null` es válido en el schema y no indica un error.
+- **Precio por tramo**: Aunque el proveedor brinda info del round-trip completo, no proporciona el detalle de precio individual por vuelo.
+Cada tramo llevará el precio total del itinerario de ida y vuelta.
+- **Rendimiento**: Aunque puede soportar alta concurrencia (más de 100 VUs) sin bloqueos, no se logra sostener un avg response time de < 80ms. No obstante un computador con mayor memoria y núcleos podría mejorar esto.
+- **Fallo de proveedor**: Hoy se está devolviendo un error desde la API. Sin embargo se propone un posible abordaje externo para resolver esto en [Algunas decisiones de diseño](#algunas-decisiones-de-diseño).

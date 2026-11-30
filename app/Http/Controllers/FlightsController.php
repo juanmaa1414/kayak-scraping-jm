@@ -47,7 +47,7 @@ final class FlightsController extends Controller
             new OA\Parameter\Query(
                 name: 'return_date',
                 required: true,
-                description: 'Return date in YYYY-MM-DD format (today or later).',
+                description: 'Return date in YYYY-MM-DD format (today or later, not before the departure date).',
                 schema: new OA\Schema(type: 'string', format: 'date', example: '2027-03-15'),
             ),
         ],

@@ -75,6 +75,41 @@ it('keeps the schema types for every parsed flight', function (): void {
     }
 });
 
+it('skips non-flight and unparseable cards while keeping valid flights', function (): void {
+    // Having a results page plus one train card and one malformed flight card.
+    $extraCards = <<<'HTML'
+        <div aria-label="Result item 99">
+            <li class="hJSA-item">
+                <input aria-label="Leg 1: Train, AGP 6:23am - MAD 9:09am. Select to show all results with this leg.">
+            </li>
+        </div>
+        <div aria-label="Result item 100">
+            <li class="hJSA-item">
+                <input aria-label="Leg 1: Air Europa, AGP 7:00am - MAD 8:10am. Select to show all results with this leg.">
+            </li>
+        </div>
+        HTML;
+
+    $html = str_replace('</body>', $extraCards.'</body>', kayakFixtureHtml('results-valid.html'));
+
+    // When the parser normalizes it.
+    $payload = kayakParser()->parse($html)->toArray();
+
+    // Then the valid cards are still returned and the extra cards are skipped.
+    expect($payload['flights'])->toHaveCount(8);
+});
+
+it('decodes accented city names as UTF-8', function (): void {
+    // Having a results page whose origin city carries a Spanish accent.
+    $html = str_replace('title="Malaga"', 'title="Málaga"', kayakFixtureHtml('results-valid.html'));
+
+    // When the parser normalizes it.
+    $payload = kayakParser()->parse($html)->toArray();
+
+    // Then the accent survives the DOM parsing unchanged.
+    expect($payload['flights'][0]['origin']['city'])->toBe('Málaga');
+});
+
 it('rejects a blocked or captcha page', function (): void {
     // Having a page that the provider returned blocked.
     $html = kayakFixtureHtml('results-blocked.html');

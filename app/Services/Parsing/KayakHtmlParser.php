@@ -19,12 +19,15 @@ use DOMXPath;
  *
  * Kayak's markup is generated and its CSS class names are not stable, so the
  * parser leans on semantic attributes (`aria-label`, `title`) and on the
- * structural relationship between a result card and its legs. Any missing
- * required value aborts the whole parse: a partial flight is never returned.
+ * structural relationship between a result card and its legs. Result cards
+ * that are not flights or cannot be fully parsed are skipped; if no complete
+ * flight card remains, the whole parse fails.
  */
 final class KayakHtmlParser
 {
     private const RESULT_CARD_XPATH = '//div[starts-with(@aria-label, "Result item ")]';
+
+    private const NON_FLIGHT_CARRIER_PATTERN = '/\b(?:train|bus|ferry|coach|rail)\b/i';
 
     private const BLOCKED_MARKERS = [
         'captcha',
@@ -38,8 +41,7 @@ final class KayakHtmlParser
 
     public function __construct(
         private readonly string $providerName,
-    ) {
-    }
+    ) {}
 
     public function parse(string $html): FlightsResult
     {
@@ -59,15 +61,21 @@ final class KayakHtmlParser
         $flights = [];
 
         foreach ($cards as $card) {
-            $cardFlights = $this->parseCard(
-                xpath: $xpath,
-                card: $card,
-                departureDate: $departureDate,
-                returnDate: $returnDate,
-                currency: $currency,
-                decimalSeparator: $decimalSeparator,
-                thousandsSeparator: $thousandsSeparator,
-            );
+            try {
+                $cardFlights = $this->parseCard(
+                    xpath: $xpath,
+                    card: $card,
+                    departureDate: $departureDate,
+                    returnDate: $returnDate,
+                    currency: $currency,
+                    decimalSeparator: $decimalSeparator,
+                    thousandsSeparator: $thousandsSeparator,
+                );
+            } catch (UnparseableFlightContentException) {
+                // A single malformed or unexpected card must not discard the
+                // valid flights rendered on the rest of the page.
+                continue;
+            }
 
             $flights = [...$flights, ...$cardFlights];
         }
@@ -140,10 +148,12 @@ final class KayakHtmlParser
 
     private function createXPath(string $html): DOMXPath
     {
-        $document = new DOMDocument();
+        $document = new DOMDocument;
 
         $previousErrorHandling = libxml_use_internal_errors(true);
-        $document->loadHTML($html);
+        // loadHTML assumes ISO-8859-1 when the document does not declare its
+        // encoding early enough, which mangles accented city names.
+        $document->loadHTML('<?xml encoding="UTF-8">'.$html);
         libxml_clear_errors();
         libxml_use_internal_errors($previousErrorHandling);
 
@@ -169,6 +179,10 @@ final class KayakHtmlParser
 
         // Advertisements use the same card container but carry no flight legs.
         if ($legs === false || $legs->length === 0) {
+            return [];
+        }
+
+        if ($this->isNonFlightCard($xpath, $card)) {
             return [];
         }
 
@@ -204,6 +218,34 @@ final class KayakHtmlParser
         }
 
         return $flights;
+    }
+
+    private function isNonFlightCard(DOMXPath $xpath, DOMNode $card): bool
+    {
+        $labels = $xpath->query('.//input[starts-with(@aria-label, "Leg ")]', $card);
+
+        if ($labels === false) {
+            return false;
+        }
+
+        foreach ($labels as $labelNode) {
+            if ($this->isNonFlightLegLabel(trim($labelNode->getAttribute('aria-label')))) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private function isNonFlightLegLabel(string $label): bool
+    {
+        if (preg_match('/^Leg \d+:\s*(?<carrier>.+?),\s*[A-Z]{3}\s/i', $label, $matches) !== 1) {
+            return false;
+        }
+
+        $carrier = trim($matches['carrier']);
+
+        return preg_match(self::NON_FLIGHT_CARRIER_PATTERN, $carrier) === 1;
     }
 
     private function parseLeg(
